@@ -1,0 +1,67 @@
+version: '3.7'
+
+services:
+  # ----------------- 1. ELASTICSEARCH (The Storage) -----------------
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.18 # Stable, common version
+    container_name: elasticsearch
+    environment:
+      # Required for single-node development setup
+      - discovery.type=single-node
+      # Set JVM memory limits (adjust based on your host RAM)
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      # Disable security for simple local setup
+      - xpack.security.enabled=false
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data # Persist data
+    ports:
+      - "9200:9200" # REST API
+      - "9300:9300" # Node communication (internal)
+    networks:
+      - elk
+
+  # ----------------- 2. KIBANA (The Visualization) -----------------
+  kibana:
+    image: docker.elastic.co/kibana/kibana:7.17.18
+    container_name: kibana
+    environment:
+      # Connect Kibana to the Elasticsearch service
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601" # Kibana UI
+    depends_on:
+      - elasticsearch
+    networks:
+      - elk
+
+  # ----------------- 3. FILEBEAT (The Log Shipper) -----------------
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:7.17.18
+    container_name: filebeat
+    user: root # Needed for file permissions on host mounts
+    volumes:
+      # Mount the custom config file from the host
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      # IMPORTANT: Mount your Spring Boot logs folder from the host
+      # This needs to be the absolute path to your spring boot project's 'logs' directory
+      - /Users/dhrubachakraborty/Work/Pet/KafkaProject/logs/producer:/usr/share/filebeat/app-producer-logs:ro
+      - /Users/dhrubachakraborty/Work/Pet/KafkaProject/logs/consumer:/usr/share/filebeat/app-consumer-logs:ro
+      # Volume to track file positions
+      - filebeat-data:/usr/share/filebeat/data
+    command: [ "-e", "--strict.perms=false" ] # Execute filebeat
+    depends_on:
+      - elasticsearch
+    networks:
+      - elk
+
+volumes:
+  elasticsearch-data: # For persistent ES storage
+  filebeat-data: # For Filebeat's registry/position tracking
+
+networks:
+  elk:
+    driver: bridge

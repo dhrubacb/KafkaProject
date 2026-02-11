@@ -1,0 +1,44 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: {{.Values.application.name}}
+spec:
+  replicas: {{.Values.replicaCount}}
+  revisionHistoryLimit: {{.Values.revisionHistoryLimit}}
+  selector:
+    matchLabels:
+      apps: {{.Values.application.name}}
+      role: {{.Values.application.role}}
+  template:
+    metadata:
+      name: {{.Values.application.name}}
+    spec:
+      containers:
+        - name: {{.Values.application.name}}
+          image: {{.Values.image.registry}}
+          port:
+            - containerPort: {{.Values.application.port}}
+          resources:
+            limits:
+              memory: {{.Values.resources.memory.limit}}
+              cpu: {{.Values.resources.cpu.limit}}
+            request:
+              memory: {{.Values.resources.memory.request}}
+              cpu: {{.Values.resources.cpu.request}}
+          livenessProbe:
+            httpGet:
+              path: {{.Values.probes.liveness.path}}
+            initialDelaySeconds: {{.Values.probes.liveness.initialDelay}}
+            periodSeconds: {{.Values.probes.liveness.periodSeconds}}
+            failureThreshold: {{.Values.probes.liveness.failureThreshold}}
+            timeoutSeconds: {{.Values.probes.liveness.timeoutSeconds}}
+          readinessProbe:
+            httpGet:
+              path: {{.Values.probes.readiness.path}}
+            initialDelaySeconds: {{.Values.probes.readiness.initialDelay}}
+            periodSeconds: {{.Values.probes.readiness.periodSeconds}}
+            failureThreshold: {{.Values.probes.readiness.failureThreshold}}
+            timeoutSeconds: {{.Values.probes.readiness.timeoutSeconds}}
+        

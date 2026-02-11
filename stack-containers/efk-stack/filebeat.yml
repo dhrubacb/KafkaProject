@@ -1,0 +1,55 @@
+# filebeat.yml
+# ----------------- SETUP TEMPLATE -----------------
+setup.template:
+  name: "app-logs"
+  pattern: "app-logs-*" # This pattern must match your index name pattern
+  enabled: true
+  overwrite: true
+setup.ilm.enabled: false
+setup.ilm.overwrite: true # Optional, but good practice for cleanup
+
+filebeat.inputs:
+  - type: log
+    enabled: true
+
+    # Path 1: Producer Logs (from the first volume mount)
+    paths:
+      - /usr/share/filebeat/app-producer-logs/app.json.log
+
+    # Log parsing configuration (crucial for JSON)
+    json:
+      enabled: true
+      keys_under_root: true # Promotes top-level keys (timestamp, message) to the main document
+      target: "" # Don't nest the decoded JSON
+      overwrite_keys: true
+
+    fields:
+      service: "producer" # Tag these logs with the service name for easy filtering
+
+  - type: log
+    enabled: true
+
+    # Path 2: Consumer Logs (from the second volume mount)
+    paths:
+      - /usr/share/filebeat/app-consumer-logs/app.json.log
+
+    # Same JSON configuration
+    json:
+      enabled: true
+      keys_under_root: true
+      target: ""
+      overwrite_keys: true
+
+    fields:
+      service: "consumer" # Tag these logs with the service name
+
+# ----------------- Outputs -----------------
+output.elasticsearch:
+  hosts: [ "elasticsearch:9200" ]
+  # Use a dynamic index name to separate logs by date
+  index: "app-logs-%{+yyyy.MM.dd}"
+
+# ----------------- Setup -----------------
+# Tells Filebeat to automatically configure Kibana (index template, dashboards)
+setup.kibana:
+  host: "kibana:5601"

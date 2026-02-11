@@ -1,0 +1,44 @@
+{
+  "type": "record",
+  "name": "UserEvent",
+  "namespace": "com.example.avro",
+  "fields": [
+    {
+      "name": "userId",
+      "type": "string"
+    },
+    {
+      "name": "action",
+      "type": "string"
+    },
+    {
+      "name": "homeAddress",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "Location",
+          "doc": "Nested object defining the user's location details.",
+          "fields": [
+            {
+              "name": "streetAddress",
+              "type": "string"
+            },
+            {
+              "name": "city",
+              "type": "string"
+            },
+            {
+              "name": "zipCode",
+              "type": [
+                "null",
+                "string"
+              ]
+            }
+          ]
+        }
+      ],
+      "default": null
+    }
+  ]
+}
